@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ADC Cabinet</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="title-group">
+      <h1 id="cabinet-title">ADC</h1>
+      <div class="subline">
+        <span>Seq: <strong id="seq-num">0</strong></span>
+        <span>Queued: <strong id="queue-len">0</strong></span>
+        <span>HMS: <span id="hms-url">-</span></span>
+      </div>
+    </div>
+    <div class="badges">
+      <span id="conn-badge" class="badge badge-warn">reconnecting</span>
+      <span id="status-badge" class="badge badge-ok">Online</span>
+      <span id="mode-badge" class="badge badge-neutral">Mode: Normal</span>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Action feedback banner -->
+    <div id="feedback" class="feedback hidden"></div>
+
+    <!-- Active alarms banner -->
+    <section id="alarms-section" class="card alarm-card hidden">
+      <h2>Active Alarms</h2>
+      <div id="alarm-sound-row" class="alarm-sound-row hidden">
+        <span id="alarm-sound-status" class="alarm-sound-status">ALARM SOUNDING</span>
+        <button id="silence-btn" type="button" class="btn btn-warning">Silence Alarm</button>
+      </div>
+      <div id="alarms-list"></div>
+    </section>
+
+    <!-- Top row: Staff Login / Session + Network Link & Fault Controls -->
+    <div class="grid-2">
+      <section class="card">
+        <h2>Staff Login</h2>
+        <div id="logged-out-view">
+          <form id="login-form" class="form-stack">
+            <div class="field-row">
+              <label for="badge-input">Badge ID</label>
+              <input id="badge-input" type="text" value="B-1234" placeholder="B-1234" required>
+            </div>
+            <div class="field-row">
+              <label for="pin-input">PIN</label>
+              <input id="pin-input" type="password" value="1234" placeholder="1234" required>
+            </div>
+            <button type="submit" class="btn btn-primary btn-lg">Log In</button>
+          </form>
+          <p class="hint">
+            Default demo nurse: <strong>B-1234 / 1234</strong> (Ward Nurse).
+            Other staff: B-1004 / 4444 (Ward Nurse), B-1001 / 1111 (Charge Nurse),
+            B-1005 / 5555 (Technician - cannot dispense).
+          </p>
+          <p id="lockout-note" class="warn-text hidden"></p>
+        </div>
+        <div id="logged-in-view" class="hidden">
+          <div class="user-box">
+            <div><strong>User:</strong> <span id="user-id">-</span> (<span id="user-badge">-</span>)</div>
+            <div><strong>Role:</strong> <span id="user-role">-</span></div>
+            <div><strong>Verified by:</strong> <span id="user-source">-</span></div>
+          </div>
+          <button id="logout-btn" type="button" class="btn btn-secondary btn-lg">Log Out</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Cabinet Controls</h2>
+        <div class="control-block">
+          <div class="control-label">Network Link (Unplug / Plug for Offline Replay)</div>
+          <button id="link-toggle-btn" type="button" class="btn btn-warning btn-lg">Unplug Link (Go Offline)</button>
+        </div>
+        <hr class="divider">
+        <div class="control-block">
+          <div class="control-label">Hardware Fault &amp; Recovery</div>
+          <div class="inline-controls">
+            <select id="fault-type">
+              <option value="DRAWER_UNLOCK_FAIL">DRAWER_UNLOCK_FAIL (CRITICAL)</option>
+              <option value="DRAWER_LOCK_FAIL">DRAWER_LOCK_FAIL (CRITICAL)</option>
+              <option value="FORCED_ENTRY">FORCED_ENTRY (CRITICAL)</option>
+            </select>
+            <select id="fault-comp">
+              <option value="">No compartment</option>
+              <option value="A1">A1 - Morphine</option>
+              <option value="A2">A2 - Acetaminophen</option>
+              <option value="A3">A3 - Insulin</option>
+              <option value="A4">A4 - Heparin</option>
+              <option value="A5">A5 - Ondansetron</option>
+            </select>
+          </div>
+          <div class="btn-row">
+            <button id="report-fault-btn" type="button" class="btn btn-danger btn-lg">Report Fault</button>
+            <button id="repair-btn" type="button" class="btn btn-success btn-lg">Repair &amp; Self-Test</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Due Doses / Medication Orders -->
+    <section class="card">
+      <div class="section-header">
+        <h2>Medication Orders (Due Doses)</h2>
+        <span id="schedule-meta" class="meta-text">Waiting for SCHEDULE_SYNC...</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Order ID</th>
+              <th>Patient</th>
+              <th>Medication</th>
+              <th>Compartment</th>
+              <th>Scheduled (UTC)</th>
+              <th>Status / Window</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="orders-body">
+            <tr><td colspan="7" class="empty-cell">No orders synced yet.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Inventory / Restock + Return / Waste -->
+    <div class="grid-2-wide">
+      <section class="card">
+        <div class="section-header">
+          <h2>Inventory &amp; Restock</h2>
+          <span id="low-stock-meta" class="meta-text">Low stock threshold: &lt; 20%</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Comp</th>
+                <th>Medication</th>
+                <th>Stock</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="inventory-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Return / Waste</h2>
+        <form id="return-form" class="form-stack">
+          <div class="field-row">
+            <label for="return-comp">Compartment</label>
+            <select id="return-comp">
+              <option value="A1">A1 - Morphine (2 mg)</option>
+              <option value="A2">A2 - Acetaminophen (500 mg)</option>
+              <option value="A3">A3 - Insulin (10 units)</option>
+              <option value="A4">A4 - Heparin (5000 units)</option>
+              <option value="A5">A5 - Ondansetron (4 mg)</option>
+            </select>
+          </div>
+          <div class="field-row">
+            <label for="return-qty">Quantity</label>
+            <input id="return-qty" type="number" min="1" max="50" value="1" required>
+          </div>
+          <div class="btn-row">
+            <button type="button" id="return-btn" class="btn btn-primary btn-lg">Return to Stock</button>
+            <button type="button" id="waste-btn" class="btn btn-secondary btn-lg">Record Waste</button>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <!-- Activity Log -->
+    <section class="card">
+      <h2>Cabinet Activity Log</h2>
+      <div id="activity-log" class="log-box"></div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

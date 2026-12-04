@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+adc_state/
+*.py[cod]
+hms.db
+sim_state.json
+.DS_Store
